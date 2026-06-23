@@ -31,9 +31,14 @@ POST /payments
 
 ```bash
 docker compose build
-docker compose up -d
+docker compose up -d postgres rabbitmq
 docker compose run --rm api alembic upgrade head
+docker compose up -d
 ```
+
+RabbitMQ UI: http://localhost:15672
+
+Логин/пароль: `guest` / `guest`
 
 ## Проверка API
 
@@ -84,6 +89,8 @@ http GET :8000/api/v1/payments/<payment_id> \
 - Payment и outbox event создаются в одной транзакции.
 - Отдельный publisher доставляет события в RabbitMQ.
 - Это защищает от потери событий при сбоях между записью платежа и публикацией события.
+- Доставка работает по модели at-least-once delivery: событие может быть опубликовано повторно при падении после publish.
+- Consumer защищен от повторной обработки атомарным обновлением payment только из статуса `pending`.
 
 ## Webhook
 

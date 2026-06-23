@@ -44,22 +44,6 @@ class PaymentRepository:
         await self._session.refresh(payment)
         return payment
 
-    async def update_status(
-        self,
-        payment_id: UUID,
-        status: PaymentStatus,
-        processed_at: datetime | None = None,
-    ) -> Payment | None:
-        payment = await self.get_by_id(payment_id)
-        if payment is None:
-            return None
-
-        payment.status = status
-        payment.processed_at = processed_at
-        await self._session.flush()
-        await self._session.refresh(payment)
-        return payment
-
     async def mark_processed_if_pending(
         self,
         payment_id: UUID,

@@ -3,17 +3,17 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from pydantic import AnyUrl, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from app.core.enums import Currency, PaymentStatus
 
 
 class PaymentCreate(BaseModel):
-    amount: Decimal
+    amount: Decimal = Field(gt=0)
     currency: Currency
     description: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
-    webhook_url: AnyUrl
+    webhook_url: HttpUrl
 
 
 class PaymentAccepted(BaseModel):
