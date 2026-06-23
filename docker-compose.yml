@@ -1,0 +1,79 @@
+x-app-environment: &app-environment
+  APP_ENV: docker
+  API_KEY: local-api-key
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: payments
+  POSTGRES_USER: payments
+  POSTGRES_PASSWORD: payments
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+  PAYMENTS_QUEUE: payments.new
+  OUTBOX_BATCH_SIZE: "50"
+  OUTBOX_POLL_INTERVAL_SECONDS: "2"
+  OUTBOX_MAX_ATTEMPTS: "3"
+  WEBHOOK_TIMEOUT_SECONDS: "5"
+  WEBHOOK_RETRY_ATTEMPTS: "3"
+  WEBHOOK_RETRY_BASE_DELAY_SECONDS: "0.5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: payments
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments -d payments"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment: *app-environment
+
+  outbox-publisher:
+    build: .
+    command: python -m app.workers.outbox_publisher
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment: *app-environment
+
+  consumer:
+    build: .
+    command: faststream run app.broker.consumer:app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment: *app-environment
+
+volumes:
+  postgres_data:
