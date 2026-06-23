@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import Currency, PaymentStatus
@@ -59,3 +59,18 @@ class PaymentRepository:
         await self._session.flush()
         await self._session.refresh(payment)
         return payment
+
+    async def mark_processed_if_pending(
+        self,
+        payment_id: UUID,
+        status: PaymentStatus,
+        processed_at: datetime,
+    ) -> Payment | None:
+        stmt = (
+            update(Payment)
+            .where(Payment.id == payment_id, Payment.status == PaymentStatus.PENDING)
+            .values(status=status, processed_at=processed_at)
+            .returning(Payment)
+        )
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
