@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     postgres_password: str = "payments"
 
     rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    payments_queue: str = "payments.new"
+    outbox_batch_size: int = 50
+    outbox_poll_interval_seconds: float = 2.0
+    outbox_max_attempts: int = 3
 
     @cached_property
     def database_url(self) -> str:
