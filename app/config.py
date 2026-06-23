@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     outbox_batch_size: int = 50
     outbox_poll_interval_seconds: float = 2.0
     outbox_max_attempts: int = 3
+    webhook_timeout_seconds: float = 5.0
+    webhook_retry_attempts: int = 3
+    webhook_retry_base_delay_seconds: float = 0.5
 
     @cached_property
     def database_url(self) -> str:
